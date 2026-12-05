@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAMPUS EVENT — Gestion des Événements Universitaires</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #2563eb;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 1.25rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    header p { margin: 0; font-size: 0.9rem; opacity: 0.85; }
+    nav { display: flex; gap: 0.5rem; }
+    nav button {
+      background: rgba(255,255,255,0.15);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    nav button.active {
+      background: white;
+      color: var(--primary);
+    }
+    main {
+      max-width: 1100px;
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+    }
+    .alert {
+      padding: 0.9rem 1.1rem;
+      border-radius: 8px;
+      margin-bottom: 1.25rem;
+      font-weight: 500;
+      display: none;
+    }
+    .alert.error { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert.success { display: block; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h3 { margin: 0 0 0.5rem; color: var(--primary); }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-full { background: #fee2e2; color: #991b1b; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-waitlisted { background: #e0e7ff; color: #1e40af; }
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem; }
+    select, input {
+      width: 100%;
+      padding: 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    button.btn-primary {
+      background: var(--primary-light);
+      color: white;
+      border: none;
+      padding: 0.65rem 1.2rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn-sm {
+      padding: 0.35rem 0.65rem;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: white;
+      margin-right: 0.25rem;
+    }
+    .btn-accept { background: var(--success); }
+    .btn-reject { background: var(--danger); }
+    .btn-wait { background: var(--warning); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    th, td {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+    th { background: #f1f5f9; font-weight: 700; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-box {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .stat-box .num { font-size: 1.8rem; font-weight: 800; color: var(--primary); }
+    .stat-box .lbl { font-size: 0.85rem; color: var(--muted); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>CAMPUS EVENT</h1>
+      <p>Plateforme centralisée des événements universitaires</p>
+    </div>
+    <nav>
+      <button id="tab-student" class="active" onclick="switchTab('student')">Espace Étudiant</button>
+      <button id="tab-admin" onclick="switchTab('admin')">Dashboard Admin</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="alert-box" class="alert"></div>
+
+    <!-- VUE ÉTUDIANT -->
+    <section id="view-student">
+      <h2>Événements disponibles</h2>
+      <div id="events-grid" class="grid"></div>
+
+      <div class="card" style="margin-top: 2rem;">
+        <h3>Demander une inscription</h3>
+        <form id="registration-form">
+          <div>
+            <label for="student-select">Étudiant</label>
+            <select id="student-select" required></select>
+          </div>
+          <div>
+            <label for="event-select">Événement</label>
+            <select id="event-select" required></select>
+          </div>
+          <div>
+            <button type="submit" class="btn-primary">S'inscrire</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- VUE DASHBOARD ADMIN -->
+    <section id="view-admin" class="hidden">
+      <h2>Dashboard Admin — Pilotage & Suivi</h2>
+      <div id="stats-grid" class="stats-grid"></div>
+
+      <h3>Suivi des inscriptions</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Étudiant</th>
+            <th>Événement</th>
+            <th>Statut</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="registrations-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = "";
+
+    function showAlert(message, type = "success") {
+      const box = document.getElementById("alert-box");
+      box.textContent = message;
+      box.className = `alert ${type}`;
+    }
+
+    function clearAlert() {
+      const box = document.getElementById("alert-box");
+      box.className = "alert";
+      box.textContent = "";
+    }
+
+    function switchTab(tab) {
+      clearAlert();
+      document.getElementById("view-student").classList.toggle("hidden", tab !== "student");
+      document.getElementById("view-admin").classList.toggle("hidden", tab !== "admin");
+      document.getElementById("tab-student").classList.toggle("active", tab === "student");
+      document.getElementById("tab-admin").classList.toggle("active", tab === "admin");
+      if (tab === "admin") loadDashboard();
+    }
+
+    async function loadEvents() {
+      try {
+        const res = await fetch(`${API_BASE}/events`);
+        if (!res.ok) throw new Error(`Erreur serveur (${res.status})`);
+        const events = await res.json();
+
+        const grid = document.getElementById("events-grid");
+        const select = document.getElementById("event-select");
+        grid.innerHTML = "";
+        select.innerHTML = "";
+
+        events.forEach(ev => {
+          const isFull = ev.available_seats <= 0;
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `
+            <span class="badge ${isFull ? "badge-full" : "badge-ok"}">
+              ${isFull ? "Complet" : `${ev.available_seats} places disponibles`}
+            </span>
+            <h3 style="margin-top:0.6rem;">${ev.title}</h3>
+            <p style="margin:0.25rem 0; color:var(--muted);">${ev.category} • ${ev.date} • ${ev.location}</p>
+            <p style="margin:0.5rem 0 0;"><strong>Capacité :</strong> ${ev.capacity} | <strong>Disponibles :</strong> ${ev.available_seats}</p>
+          `;
+          grid.appendChild(card);
+
+          const opt = document.createElement("option");
+          opt.value = ev.id;
+          opt.textContent = `${ev.title} (${ev.available_seats}/${ev.capacity} places)`;
+          select.appendChild(opt);
+        });
+      } catch (err) {
+        showAlert("Impossible de contacter l'API Flask. Vérifiez que app.py est lancé.", "error");
+      }
+    }
+
+    async function loadStudents() {
+      try {
+        const res = await fetch(`${API_BASE}/students`);
+        if (!res.ok) return;
+        const students = await res.json();
+        const select = document.getElementById("student-select");
+        select.innerHTML = "";
+        students.forEach(st => {
+          const opt = document.createElement("option");
+          opt.value = st.id;
+          opt.textContent = `${st.first_name} ${st.last_name} (${st.program})`;
+          select.appendChild(opt);
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    document.getElementById("registration-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const student_id = Number(document.getElementById("student-select").value);
+      const event_id = Number(document.getElementById("event-select").value);
+
+      try {
+        const res = await fetch(`${API_BASE}/registrations`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ student_id, event_id })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(data.error || "Erreur lors de l'inscription", "error");
+          return;
+        }
+        showAlert(`Inscription enregistrée avec succès (ID #${data.id}, statut : ${data.status}).`, "success");
+        await loadEvents();
+      } catch (err) {
+        showAlert("Erreur réseau : impossible d'envoyer l'inscription.", "error");
+      }
+    });
+
+    async function loadDashboard() {
+      try {
+        const [statsRes, regsRes] = await Promise.all([
+          fetch(`${API_BASE}/dashboard-admin`),
+          fetch(`${API_BASE}/registrations`)
+        ]);
+        if (!statsRes.ok || !regsRes.ok) throw new Error("Erreur chargement dashboard");
+
+        const stats = await statsRes.json();
+        const regs = await regsRes.json();
+
+        document.getElementById("stats-grid").innerHTML = `
+          <div class="stat-box"><div class="num">${stats.total_events}</div><div class="lbl">Événements</div></div>
+          <div class="stat-box"><div class="num">${stats.total_registrations}</div><div class="lbl">Inscriptions</div></div>
+          <div class="stat-box"><div class="num">${stats.total_available_seats}</div><div class="lbl">Places restantes</div></div>
+          <div class="stat-box"><div class="num">${stats.fill_rate_percent}%</div><div class="lbl">Taux de remplissage</div></div>
+          <div class="stat-box"><div class="num">${stats.registrations_by_status.pending}</div><div class="lbl">En attente</div></div>
+        `;
+
+        const tbody = document.getElementById("registrations-tbody");
+        tbody.innerHTML = "";
+        regs.forEach(r => {
+          const badgeClass =
+            r.status === "accepted" ? "badge-ok" :
+            r.status === "rejected" ? "badge-full" :
+            r.status === "waitlisted" ? "badge-waitlisted" : "badge-pending";
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>#${r.id}</td>
+            <td>${r.student_name}</td>
+            <td>${r.event_title}</td>
+            <td><span class="badge ${badgeClass}">${r.status}</span></td>
+            <td>${r.created_at}</td>
+            <td>
+              <button class="btn-sm btn-accept" onclick="updateStatus(${r.id}, 'accepted')">Accepter</button>
+              <button class="btn-sm btn-reject" onclick="updateStatus(${r.id}, 'rejected')">Refuser</button>
+              <button class="btn-sm btn-wait" onclick="updateStatus(${r.id}, 'waitlisted')">Attente</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        showAlert("Impossible de charger le dashboard admin.", "error");
+      }
+    }
+
+    async function updateStatus(regId, status) {
+      try {
+        const res = await fetch(`${API_BASE}/registrations/${regId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(data.error || "Erreur mise à jour", "error");
+          return;
+        }
+        showAlert(`Statut de l'inscription #${regId} mis à jour : ${status}.`, "success");
+        await loadDashboard();
+        await loadEvents();
+      } catch (err) {
+        showAlert("Erreur réseau lors de la mise à jour du statut.", "error");
+      }
+    }
+
+    loadEvents();
+    loadStudents();
+  </script>
+</body>
+</html>
